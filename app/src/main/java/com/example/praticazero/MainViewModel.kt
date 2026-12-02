@@ -1,6 +1,7 @@
 
 package com.example.praticazero
 
+import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.derivedStateOf
@@ -22,6 +23,7 @@ import com.example.praticazero.api.APIWeatherForecast
 import com.example.praticazero.api.toForecast
 import com.example.praticazero.ui.model.Forecast
 import androidx.compose.runtime.mutableStateMapOf
+import com.example.praticazero.ui.nav.Route
 
 class MainViewModel(private val db: FBDatabase, private val service: WeatherService) : ViewModel(), FBDatabase.Listener {
 
@@ -29,11 +31,16 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
     private val _weather = mutableStateMapOf<String, Weather>()
     private val _forecast = mutableStateMapOf<String, List<Forecast>?>()
     private val _city = mutableStateOf<String?>(null)
+    private val _page = mutableStateOf<Route>(Route.Home)
+    var page: Route
+        get() = _page.value
+        set(tmp) { _page.value = tmp }
     private val _loadingForecast = mutableStateMapOf<String, Boolean>()
     val user: User?
         get() = _user.value
-    val city: String?
+    var city: String?
         get() = _city.value
+        set(tmp) { _city.value = tmp }
     fun selectCity(name: String) {
         _city.value = name
     }
@@ -131,8 +138,8 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
         }
     }*/
     fun forecast(name: String): List<Forecast>? {
+        Log.d("WeatherApp", "forecast() chamado para $name")
         val result = _forecast[name]
-
         if (result == null && _loadingForecast[name] != true) {
             _loadingForecast[name] = true
             loadForecast(name)
@@ -149,13 +156,11 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
     }*/
     private fun loadForecast(name: String) {
         service.getForecast(name) { apiForecast ->
-
             val result = apiForecast?.toForecast()
-
+            Log.d("WeatherApp", "forecast $name -> ${result?.size}")
             if (result != null) {
                 _forecast[name] = result
             }
-
             _loadingForecast[name] = false
         }
     }

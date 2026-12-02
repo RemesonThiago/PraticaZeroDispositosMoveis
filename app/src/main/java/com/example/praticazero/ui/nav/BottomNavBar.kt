@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.praticazero.MainViewModel
+
 @Composable
 fun BottomNavBar(navController: NavHostController, items : List<BottomNavItem>) {
     NavigationBar(
@@ -34,6 +36,23 @@ fun BottomNavBar(navController: NavHostController, items : List<BottomNavItem>) 
                         launchSingleTop = true
                     }
                 }
+            )
+        }
+    }
+}
+@Composable
+fun BottomNavBar(
+    viewModel: MainViewModel,
+    items: List<BottomNavItem>
+) {
+    NavigationBar(contentColor = Color.Black) {
+        items.forEach { item ->
+            NavigationBarItem(
+                icon = { Icon(imageVector = item.icon, contentDescription = item.title) },
+                label = { Text(text = item.title, fontSize = 12.sp) },
+                alwaysShowLabel = true,
+                selected = viewModel.page == item.route,
+                onClick = { viewModel.page = item.route }
             )
         }
     }

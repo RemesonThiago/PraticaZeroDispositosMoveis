@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.example.praticazero.ui.CityDialog
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -65,6 +66,18 @@ class MainActivity : ComponentActivity() {
             )
             var showDialog by remember { mutableStateOf(false) }
             val navController = rememberNavController()
+            LaunchedEffect(viewModel.page) {
+                val atual = navController.currentDestination
+                if (atual?.hasRoute(viewModel.page::class) != true) {
+                    navController.navigate(viewModel.page) {
+                        navController.graph.startDestinationRoute?.let {
+                            popUpTo(it) { saveState = true }
+                            restoreState = true
+                        }
+                        launchSingleTop = true
+                    }
+                }
+            }
             val currentRoute = navController.currentBackStackEntryAsState()
             val showButton = currentRoute.value?.destination?.hasRoute(Route.List::class) == true
             val launcher = rememberLauncherForActivityResult(contract =
@@ -99,7 +112,7 @@ class MainActivity : ComponentActivity() {
                             BottomNavItem.ListButton,
                             BottomNavItem.MapButton,
                         )
-                        BottomNavBar(navController = navController, items)
+                        BottomNavBar(viewModel = viewModel, items = items)
                     },
                     floatingActionButton = {
                         if (showButton) {

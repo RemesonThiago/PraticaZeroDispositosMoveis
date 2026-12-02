@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.example.praticazero.MainViewModel
 import com.example.praticazero.ui.model.City
 import com.example.praticazero.ui.model.Weather
+import com.example.praticazero.ui.nav.Route
 
 @Composable
 fun ListPage(
@@ -66,6 +67,8 @@ fun ListPage(
 
                     onClick = {
                         viewModel.selectCity(city.name)
+                        viewModel.city = city.name
+                        viewModel.page = Route.Home
 
                         Toast.makeText(
                             activity,

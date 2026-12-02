@@ -22,97 +22,41 @@ import com.example.praticazero.MainViewModel
 import com.example.praticazero.ui.model.Forecast
 import java.text.DecimalFormat
 
-@Composable
-fun HomePage(
-    modifier: Modifier = Modifier,
-    viewModel: MainViewModel
-) {
-    Column(modifier = modifier.fillMaxSize()) {
 
-        if (viewModel.city == null) {
+    @Composable
+    fun HomePage(
+        modifier: Modifier = Modifier,
+        viewModel: MainViewModel
+    ) {
+        Column {
+            val name = viewModel.city
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Blue)
-                    .wrapContentSize(Alignment.Center)
-            ) {
+            if (name == null) {
                 Text(
                     text = "Selecione uma cidade!",
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    modifier = Modifier.align(
-                        Alignment.CenterHorizontally
-                    ),
-                    textAlign = TextAlign.Center,
                     fontSize = 28.sp
                 )
-            }
+            } else {
+                val weather = viewModel.weather(name)
 
-        } else {
+                Text(text = name, fontSize = 28.sp)
+                Text(text = weather.desc, fontSize = 22.sp)
+                Text(text = "Temp: ${weather.temp}℃", fontSize = 22.sp)
 
-            Row(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-
-                Icon(
-                    imageVector = Icons.Filled.AccountBox,
-                    contentDescription = "Cidade selecionada",
-                    modifier = Modifier.size(150.dp)
-                )
-
-                Column {
-
-                    Spacer(modifier = Modifier.size(12.dp))
-
-                    Text(
-                        text = viewModel.city ?: "Selecione uma cidade...",
-                        fontSize = 28.sp
-                    )
-
-                    viewModel.city?.let { name ->
-
-                        val weather = viewModel.weather(name)
-
-                        Spacer(modifier = Modifier.size(12.dp))
-
-                        Text(
-                            text = weather.desc,
-                            fontSize = 22.sp
-                        )
-
-                        Spacer(modifier = Modifier.size(12.dp))
-
-                        Text(
-                            text = "Temp: ${weather.temp}℃",
-                            fontSize = 22.sp
-                        )
-                    }
-                }
-            }
-
-            viewModel.city?.let { name ->
-
-                viewModel.forecast(name)?.let { forecasts ->
-
-                    LazyColumn {
-                        items(
-                            items = forecasts,
-                            key = { it.date }
-                        ) { forecast ->
-
-                            ForecastItem(
-                                forecast,
-                                onClick = { }
-                            )
-                        }
+                val forecasts = viewModel.forecast(name)
+                if (forecasts.isNullOrEmpty()) {
+                    Text("Carregando previsão...", fontSize = 18.sp)
+                } else {
+                    forecasts.forEach { forecast ->
+                        ForecastItem(forecast, onClick = { })
                     }
                 }
             }
         }
     }
-}
-@Composable
+
+    @Composable
 fun ForecastItem(
     forecast: Forecast,
     modifier: Modifier = Modifier,
