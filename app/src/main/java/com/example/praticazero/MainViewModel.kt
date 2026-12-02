@@ -120,10 +120,7 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
         db.add(city.toFBCity())
     }
 
-    /*fun weather(name: String) = _weather.getOrPut(name) {
-        loadWeather(name)
-        Weather.LOADING
-    }*/
+
     fun weather(name: String): Weather {
         return _weather.getOrPut(name) {
             loadWeather(name)
@@ -131,12 +128,7 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
         }
     }
   
-    /*fun forecast(name: String): List<Forecast>? {
-        return _forecast[name] ?: run {
-            loadForecast(name)
-            null
-        }
-    }*/
+
     fun forecast(name: String): List<Forecast>? {
         Log.d("WeatherApp", "forecast() chamado para $name")
         val result = _forecast[name]
@@ -147,13 +139,7 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
 
         return result
     }
-    /*private fun loadForecast(name: String) {
-        service.getForecast(name) { apiForecast ->
-            apiForecast?.toForecast()?.let {
-                _forecast[name] = it
-            }
-        }
-    }*/
+
     private fun loadForecast(name: String) {
         service.getForecast(name) { apiForecast ->
             val result = apiForecast?.toForecast()
@@ -164,13 +150,7 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
             _loadingForecast[name] = false
         }
     }
-    /*private fun loadWeather(name: String) {
-        service.getWeather(name) { apiWeather ->
-            apiWeather?.let {
-                _weather[name] = apiWeather.toWeather()
-            }
-        }
-    }*/
+
     private fun loadWeather(name: String) {
         service.getWeather(name) { apiWeather ->
             if (apiWeather != null) {
