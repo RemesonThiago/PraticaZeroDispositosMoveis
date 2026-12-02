@@ -14,16 +14,67 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.praticazero.MainViewModel
+import com.example.praticazero.R
 import com.example.praticazero.ui.model.Forecast
 import java.text.DecimalFormat
 
+@Composable
+fun HomePage(
+    modifier: Modifier = Modifier,
+    viewModel: MainViewModel
+) {
+    Column {
+        val name = viewModel.city
 
-    @Composable
+        if (name == null) {
+            Text(
+                text = "Selecione uma cidade!",
+                fontWeight = FontWeight.Bold,
+                fontSize = 28.sp
+            )
+        } else {
+            val weather = viewModel.weather(name)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AsyncImage(
+                    model = weather.imgUrl,
+                    modifier = Modifier.size(140.dp),
+                    placeholder = painterResource(id = R.drawable.loading),
+                    error = painterResource(id = R.drawable.loading),
+                    contentDescription = "Imagem"
+                )
+                Spacer(modifier = Modifier.size(16.dp))
+                Column {
+                    Text(text = name, fontSize = 28.sp)
+                    Text(text = weather.desc, fontSize = 22.sp)
+                    Text(text = "Temp: ${weather.temp}℃", fontSize = 22.sp)
+                }
+            }
+
+            val forecasts = viewModel.forecast(name)
+            if (forecasts.isNullOrEmpty()) {
+                Text("Carregando previsão...", fontSize = 18.sp)
+            } else {
+                forecasts.forEach { forecast ->
+                    ForecastItem(forecast, onClick = { })
+                }
+            }
+        }
+    }
+}
+   /* @Composable
     fun HomePage(
         modifier: Modifier = Modifier,
         viewModel: MainViewModel
@@ -54,7 +105,7 @@ import java.text.DecimalFormat
                 }
             }
         }
-    }
+    }*/
 
     @Composable
 fun ForecastItem(
@@ -69,7 +120,14 @@ fun ForecastItem(
         modifier = modifier.fillMaxWidth().padding(12.dp)
             .clickable(onClick = { onClick(forecast) }),
         verticalAlignment = Alignment.CenterVertically
-    ) {
+    )
+    {
+        AsyncImage( // Substitui o Icon
+            model = forecast.imgUrl,
+            modifier = modifier.size(70.dp),
+            error = painterResource(id = R.drawable.loading),
+            contentDescription = "Imagem"
+        )
         Icon(
             imageVector = Icons.Filled.LocationOn,
             contentDescription = "Localized description",

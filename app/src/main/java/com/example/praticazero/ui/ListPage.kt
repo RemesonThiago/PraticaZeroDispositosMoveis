@@ -23,9 +23,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.praticazero.MainViewModel
+import com.example.praticazero.R
 import com.example.praticazero.ui.model.City
 import com.example.praticazero.ui.model.Weather
 import com.example.praticazero.ui.nav.Route
@@ -102,7 +105,14 @@ fun CityItem(
             .padding(8.dp)
             .clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
-    ) {
+    )
+    {
+        AsyncImage( // Substitui o Icon(...)
+            model = weather.imgUrl,
+            modifier = modifier.size(75.dp),
+            error = painterResource(id = R.drawable.loading),
+            contentDescription = "Imagem"
+        )
         Icon(
             Icons.Rounded.FavoriteBorder,
             contentDescription = "Favorito"
