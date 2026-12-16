@@ -50,6 +50,8 @@ import com.example.praticazero.ui.nav.Route
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import androidx.core.util.Consumer
+import com.example.praticazero.db.local.LocalDatabase
+import com.example.praticazero.repo.Repository
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
@@ -58,9 +60,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val fbDB = remember { FBDatabase() }
+            val uid = Firebase.auth.currentUser?.uid
+            val localDB = remember { LocalDatabase(this, "cities_$uid.db") }
+            val repository = remember { Repository(fbDB, localDB) }
             val weatherService = remember { WeatherService(this) }
             val forecastMonitor = remember { ForecastMonitor(this) }
-            val viewModel: MainViewModel = viewModel(factory = MainViewModel.MainViewModelFactory(fbDB, weatherService, forecastMonitor))
+            val viewModel: MainViewModel = viewModel(factory = MainViewModel.MainViewModelFactory(repository, weatherService, forecastMonitor))
             val cityDialogViewModel: CityDialogViewModel = viewModel(
                 factory = CityDialogViewModelFactory(weatherService)
             )
