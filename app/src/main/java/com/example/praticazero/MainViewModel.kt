@@ -2,7 +2,6 @@
 package com.example.praticazero
 
 import android.util.Log
-import androidx.browser.browseractions.BrowserServiceFileProvider.loadBitmap
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.derivedStateOf
@@ -25,8 +24,9 @@ import com.example.praticazero.api.toForecast
 import com.example.praticazero.ui.model.Forecast
 import androidx.compose.runtime.mutableStateMapOf
 import com.example.praticazero.ui.nav.Route
+import com.example.praticazero.monitor.ForecastMonitor
 
-class MainViewModel(private val db: FBDatabase, private val service: WeatherService) : ViewModel(), FBDatabase.Listener {
+class MainViewModel(private val db: FBDatabase, private val service: WeatherService, private val monitor: ForecastMonitor) : ViewModel(), FBDatabase.Listener {
 
     private val _user = mutableStateOf<User?>(null)
     private val _weather = mutableStateMapOf<String, Weather>()
@@ -45,7 +45,6 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
     fun selectCity(name: String) {
         _city.value = name
     }
-        //set(tmp) { _city.value = tmp }
 
     private val _cities = mutableStateMapOf<String, City>()
 
@@ -79,19 +78,25 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
 
     override fun onUserSignOut() {
         _user.value = null
+        monitor.cancelAll()
     }
 
     override fun onCityAdded(city: FBCity) {
-        _cities[city.name!!] = city.toCity()
+        val newCity = city.toCity()
+        _cities[newCity.name] = newCity
+        monitor.updateCity(newCity)
     }
 
     override fun onCityUpdated(city: FBCity) {
-        _cities.remove(city.name)
-        _cities[city.name!!] = city.toCity()
+        val newCity = city.toCity()
+        _cities.remove(newCity.name)
+        _cities[newCity.name] = newCity
+        monitor.updateCity(newCity)
     }
 
     override fun onCityRemoved(city: FBCity) {
         _cities.remove(city.name)
+        monitor.cancelCity(city.toCity())
     }
 
     fun addCity(name: String) {
@@ -175,14 +180,15 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
 
     class MainViewModelFactory(
         private val db: FBDatabase,
-        private val service: WeatherService
+        private val service: WeatherService,
+        private val monitor: ForecastMonitor
     ) : ViewModelProvider.Factory {
 
         override fun <T : ViewModel> create(
             modelClass: Class<T>
         ): T {
             if (modelClass.isAssignableFrom(MainViewModel::class.java)) {
-                return MainViewModel(db, service) as T
+                return MainViewModel(db, service, monitor) as T
             }
 
             throw IllegalArgumentException("Unknown ViewModel class")

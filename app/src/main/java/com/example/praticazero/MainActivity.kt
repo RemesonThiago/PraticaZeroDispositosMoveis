@@ -1,6 +1,7 @@
 package com.example.praticazero
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.example.praticazero.ui.CityDialog
 import androidx.activity.viewModels
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -40,30 +42,37 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.praticazero.api.WeatherService
 import com.example.praticazero.db.fb.FBDatabase
+import com.example.praticazero.monitor.ForecastMonitor
 import com.example.praticazero.ui.CityDialogViewModel
 import com.example.praticazero.ui.CityDialogViewModelFactory
 import com.example.praticazero.ui.model.City
 import com.example.praticazero.ui.nav.Route
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
+import androidx.core.util.Consumer
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
-    //private val viewModel: MainViewModel by viewModels()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             val fbDB = remember { FBDatabase() }
             val weatherService = remember { WeatherService(this) }
-            val viewModel : MainViewModel = viewModel(factory = MainViewModel.MainViewModelFactory(
-                fbDB,
-                weatherService
-            )
-            )
+            val forecastMonitor = remember { ForecastMonitor(this) }
+            val viewModel: MainViewModel = viewModel(factory = MainViewModel.MainViewModelFactory(fbDB, weatherService, forecastMonitor))
             val cityDialogViewModel: CityDialogViewModel = viewModel(
                 factory = CityDialogViewModelFactory(weatherService)
             )
+            DisposableEffect(Unit) {
+                val listener = Consumer<Intent> { intent ->
+                    viewModel.city = intent.getStringExtra("city")
+                    viewModel.page = Route.Home
+                }
+                addOnNewIntentListener(listener)
+                onDispose { removeOnNewIntentListener(listener) }
+            }
+
             var showDialog by remember { mutableStateOf(false) }
             val navController = rememberNavController()
             LaunchedEffect(viewModel.page) {
@@ -80,8 +89,13 @@ class MainActivity : ComponentActivity() {
             }
             val currentRoute = navController.currentBackStackEntryAsState()
             val showButton = currentRoute.value?.destination?.hasRoute(Route.List::class) == true
-            val launcher = rememberLauncherForActivityResult(contract =
-                ActivityResultContracts.RequestPermission(), onResult = {} )
+            val launcher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestMultiplePermissions()) {}
+            LaunchedEffect(Unit) {
+                launcher.launch(arrayOf(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.POST_NOTIFICATIONS))
+            }
             PraticaZeroTheme {
                 if (showDialog) CityDialog(
                     onDismiss = { showDialog = false },
@@ -125,7 +139,7 @@ class MainActivity : ComponentActivity() {
 
                 ) { innerPadding ->
                     Box(modifier = Modifier.padding(innerPadding)) {
-                        launcher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                        launcher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION))
                         MainNavHost(navController = navController, viewModel = viewModel)
                     }
                 }
