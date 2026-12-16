@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -100,10 +102,7 @@ fun CityItem(
     }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(8.dp)
-            .clickable { onClick() },
+        modifier = modifier.fillMaxWidth().padding(8.dp).clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
     )
     {
@@ -123,10 +122,16 @@ fun CityItem(
         Column(
             modifier = Modifier.weight(1f)
         ) {
-            Text(
-                text = city.name,
-                fontSize = 24.sp
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = city.name, fontSize = 24.sp)
+                Spacer(modifier = Modifier.size(8.dp))
+                Icon(
+                    imageVector = if (city.monitored) Icons.Filled.Notifications
+                    else Icons.Outlined.Notifications,
+                    contentDescription = "Monitorada?",
+                    modifier = Modifier.size(20.dp)
+                )
+            }
 
             Text(
                 text = desc,

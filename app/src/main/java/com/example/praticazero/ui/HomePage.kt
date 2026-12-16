@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,9 +41,10 @@ fun HomePage(
                 fontWeight = FontWeight.Bold,
                 fontSize = 28.sp
             )
+
         } else {
             val weather = viewModel.weather(name)
-
+            val city = viewModel.cities.find { it.name == name }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -57,7 +60,25 @@ fun HomePage(
                 )
                 Spacer(modifier = Modifier.size(16.dp))
                 Column {
-                    Text(text = name, fontSize = 28.sp)
+                    val city = viewModel.cities.find { it.name == name }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = name, fontSize = 28.sp)
+
+                        if (city != null) {
+                            val icon = if (city.monitored) Icons.Filled.Notifications
+                            else Icons.Outlined.Notifications
+
+                            Spacer(modifier = Modifier.size(8.dp))
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = "Monitorada?",
+                                modifier = Modifier.size(32.dp).clickable {
+                                    viewModel.update(city = city.copy(monitored = !city.monitored))
+                                }
+                            )
+                        }
+                    }
                     Text(text = weather.desc, fontSize = 22.sp)
                     Text(text = "Temp: ${weather.temp}℃", fontSize = 22.sp)
                 }
@@ -74,38 +95,6 @@ fun HomePage(
         }
     }
 }
-   /* @Composable
-    fun HomePage(
-        modifier: Modifier = Modifier,
-        viewModel: MainViewModel
-    ) {
-        Column {
-            val name = viewModel.city
-
-            if (name == null) {
-                Text(
-                    text = "Selecione uma cidade!",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 28.sp
-                )
-            } else {
-                val weather = viewModel.weather(name)
-
-                Text(text = name, fontSize = 28.sp)
-                Text(text = weather.desc, fontSize = 22.sp)
-                Text(text = "Temp: ${weather.temp}℃", fontSize = 22.sp)
-
-                val forecasts = viewModel.forecast(name)
-                if (forecasts.isNullOrEmpty()) {
-                    Text("Carregando previsão...", fontSize = 18.sp)
-                } else {
-                    forecasts.forEach { forecast ->
-                        ForecastItem(forecast, onClick = { })
-                    }
-                }
-            }
-        }
-    }*/
 
     @Composable
 fun ForecastItem(
