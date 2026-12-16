@@ -2,6 +2,7 @@
 package com.example.praticazero
 
 import android.util.Log
+import androidx.browser.browseractions.BrowserServiceFileProvider.loadBitmap
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.derivedStateOf
@@ -155,8 +156,16 @@ class MainViewModel(private val db: FBDatabase, private val service: WeatherServ
         service.getWeather(name) { apiWeather ->
             if (apiWeather != null) {
                 _weather[name] = apiWeather.toWeather()
+                loadBitmap(name)
             } else {
                 _weather[name] = Weather.LOADING
+            }
+        }
+    }
+    private fun loadBitmap(name: String) {
+        _weather[name]?.let { weather ->
+            service.getBitmap(weather.imgUrl) { bitmap ->
+                _weather[name] = weather.copy(bitmap = bitmap)
             }
         }
     }
