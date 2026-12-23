@@ -23,42 +23,44 @@ import com.example.praticazero.api.APIWeatherForecast
 import com.example.praticazero.api.toForecast
 import com.example.praticazero.ui.model.Forecast
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.lifecycle.viewModelScope
 import com.example.praticazero.ui.nav.Route
 import com.example.praticazero.monitor.ForecastMonitor
 import com.example.praticazero.repo.Repository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.SharingStarted.Companion.Lazily
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-class MainViewModel(private val repo: Repository, private val service: WeatherService, private val monitor: ForecastMonitor) : ViewModel(), Repository.Listener {
-
-    private val _user = mutableStateOf<User?>(null)
-    private val _weather = mutableStateMapOf<String, Weather>()
-    private val _forecast = mutableStateMapOf<String, List<Forecast>?>()
-    private val _city = mutableStateOf<String?>(null)
-    private val _page = mutableStateOf<Route>(Route.Home)
-    var page: Route
-        get() = _page.value
-        set(tmp) { _page.value = tmp }
-    private val _loadingForecast = mutableStateMapOf<String, Boolean>()
-    val user: User?
-        get() = _user.value
+class MainViewModel(private val repo: Repository, private val service: WeatherService, private val monitor: ForecastMonitor) : ViewModel() {
+    private var _city = mutableStateOf<String?>(null)
     var city: String?
         get() = _city.value
         set(tmp) { _city.value = tmp }
-    fun selectCity(name: String) {
-        _city.value = name
-    }
+    private var _page = mutableStateOf<Route>(Route.Home)
+    var page: Route
+        get() = _page.value
+        set(tmp) { _page.value = tmp }
 
-    private val _cities = mutableStateMapOf<String, City>()
-
-    val cities: List<City> by derivedStateOf {
-        _cities.values.toList().sortedBy { it.name }
+    private val _cities: Flow<Map<String, City>> = repo.cities.map { cityList ->
+        cityList.associateBy { it.name }
     }
-
-    init {
-        repo.setListener(this)
-    }
+    val cities = _cities.stateIn(viewModelScope, Lazily, emptyMap())
+    private val _weather = MutableStateFlow<Map<String, Weather>>(emptyMap())
+    val weather = _weather.asSharedFlow()
+    private val _forecast = MutableStateFlow<Map<String, List<Forecast>?>>(emptyMap())
+    val forecast = _forecast.asSharedFlow()
+    val user = repo.user.stateIn(viewModelScope, Lazily, null)
 
     fun remove(city: City) {
         repo.remove(city)
+        monitor.cancelCity(city)
     }
 
     fun add(name: String, location: LatLng? = null) {
@@ -69,106 +71,57 @@ class MainViewModel(private val repo: Repository, private val service: WeatherSe
     }
     fun update(city: City) {
         repo.update(city)
+        monitor.updateCity(city)
+    }
+    fun addCity(city: City) = repo.add(city)
+
+    fun addCity(name: String) = viewModelScope.launch(Dispatchers.IO) {
+        runCatching { service.getLocation(name) }.onSuccess { location ->
+            if (location != null) repo.add(City(name = name, location = location))
+        }
     }
 
-    override fun onUserLoaded(user: User) {
-        _user.value = user
+    fun addCity(location: LatLng) = viewModelScope.launch(Dispatchers.IO) {
+        runCatching { service.getName(location.latitude, location.longitude) }.onSuccess { name ->
+            if (name != null) repo.add(City(name = name, location = location))
+        }
     }
 
-    override fun onUserSignOut() {
-        _user.value = null
-        monitor.cancelAll()
-    }
-
-    override fun onCityAdded(city: City) {
-        val newCity = city
-        _cities[newCity.name] = newCity
-        monitor.updateCity(newCity)
-    }
-
-    override fun onCityUpdated(city: City) {
-        val newCity = city
-        _cities.remove(newCity.name)
-        _cities[newCity.name] = newCity
-        monitor.updateCity(newCity)
-    }
-
-    override fun onCityRemoved(city: City) {
-        _cities.remove(city.name)
-        monitor.cancelCity(city)
-    }
-
-    fun addCity(name: String) {
-        service.getLocation(name) { lat, lng ->
-            if (lat != null && lng != null) {
-                repo.add(
-                    City(
-                        name = name, location = LatLng(lat, lng))
-                )
+    fun loadForecast(name: String) {
+        if (_forecast.value[name] != null) return
+        viewModelScope.launch(Dispatchers.Main) {
+            runCatching {
+                service.getForecast(name)?.toForecast()
+            }.onSuccess { forecast ->
+                _forecast.update { curr -> curr + (name to forecast) }
             }
         }
     }
 
-    fun addCity(location: LatLng) {
-        service.getName(location.latitude, location.longitude) { name ->
-            if (name != null) {
-                repo.add(
-                    City(
-                        name = name, location = location)
-                )
+    fun loadWeather(name: String) {
+        if (_weather.value[name] != null) return
+        viewModelScope.launch(Dispatchers.Main) {
+            // Status temporário: carregando
+            _weather.update { current -> current + (name to Weather.LOADING) }
+            runCatching {
+                service.getWeather(name)?.toWeather()
+            }.onSuccess { weather ->
+                _weather.update { curr -> curr + (name to (weather ?: Weather.ERROR)) }
+            }.onFailure {
+                _weather.update { curr -> curr + (name to Weather.ERROR) }
             }
         }
     }
-
-    fun addCity(city: City) {
-        repo.add(city)
-    }
-
-
-    fun weather(name: String): Weather {
-        return _weather.getOrPut(name) {
-            loadWeather(name)
-            Weather.LOADING
-        }
-    }
-  
-
-    fun forecast(name: String): List<Forecast>? {
-        Log.d("WeatherApp", "forecast() chamado para $name")
-        val result = _forecast[name]
-        if (result == null && _loadingForecast[name] != true) {
-            _loadingForecast[name] = true
-            loadForecast(name)
-        }
-
-        return result
-    }
-
-    private fun loadForecast(name: String) {
-        service.getForecast(name) { apiForecast ->
-            val result = apiForecast?.toForecast()
-            Log.d("WeatherApp", "forecast $name -> ${result?.size}")
-            if (result != null) {
-                _forecast[name] = result
-            }
-            _loadingForecast[name] = false
-        }
-    }
-
-    private fun loadWeather(name: String) {
-        service.getWeather(name) { apiWeather ->
-            if (apiWeather != null) {
-                _weather[name] = apiWeather.toWeather()
-                loadBitmap(name)
-            } else {
-                _weather[name] = Weather.LOADING
-            }
-        }
-    }
-    private fun loadBitmap(name: String) {
-        _weather[name]?.let { weather ->
-            service.getBitmap(weather.imgUrl) { bitmap ->
-                _weather[name] = weather.copy(bitmap = bitmap)
+    fun loadBitmap(name: String) {
+        val weather = _weather.value[name]
+        if (weather == null || weather == Weather.LOADING || weather == Weather.ERROR ||
+            weather.bitmap != null
+        ) return
+        viewModelScope.launch(Dispatchers.Main) {
+            runCatching {
+                service.getBitmap(weather.imgUrl)
+            }.onSuccess { bitmap ->
+                _weather.update { curr -> curr + (name to weather.copy(bitmap = bitmap)) }
             }
         }
     }
@@ -179,9 +132,7 @@ class MainViewModel(private val repo: Repository, private val service: WeatherSe
         private val monitor: ForecastMonitor
     ) : ViewModelProvider.Factory {
 
-        override fun <T : ViewModel> create(
-            modelClass: Class<T>
-        ): T {
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(MainViewModel::class.java)) {
                 return MainViewModel(repo, service, monitor) as T
             }

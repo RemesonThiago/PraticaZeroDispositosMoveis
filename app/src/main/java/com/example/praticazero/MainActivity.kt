@@ -50,6 +50,7 @@ import com.example.praticazero.ui.nav.Route
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import androidx.core.util.Consumer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.praticazero.db.local.LocalDatabase
 import com.example.praticazero.repo.Repository
 
@@ -67,8 +68,8 @@ class MainActivity : ComponentActivity() {
             val forecastMonitor = remember { ForecastMonitor(this) }
             val viewModel: MainViewModel = viewModel(factory = MainViewModel.MainViewModelFactory(repository, weatherService, forecastMonitor))
             val cityDialogViewModel: CityDialogViewModel = viewModel(
-                factory = CityDialogViewModelFactory(weatherService)
-            )
+                factory = CityDialogViewModelFactory(weatherService))
+            val user = viewModel.user.collectAsStateWithLifecycle(null).value
             DisposableEffect(Unit) {
                 val listener = Consumer<Intent> { intent ->
                     viewModel.city = intent.getStringExtra("city")
@@ -111,7 +112,7 @@ class MainActivity : ComponentActivity() {
                     topBar = {
                         TopAppBar(
                             title = {
-                                val userName = viewModel.user?.name ?: "Usuário"
+                                val userName = user?.name ?: "Usuário"
                                 Text("Bem-vindo/a $userName")
                             },
                             actions = {
