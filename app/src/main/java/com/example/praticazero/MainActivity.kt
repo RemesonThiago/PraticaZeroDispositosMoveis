@@ -106,7 +106,10 @@ class MainActivity : ComponentActivity() {
                 if (showDialog) CityDialog(
                     onDismiss = { showDialog = false },
                     onConfirm = { city ->
-                        if (city.name.isNotBlank()) {viewModel.addCity(city)}
+                        if (city.name.isNotBlank()) {
+                            if (city.location != null) viewModel.addCity(city)
+                            else viewModel.addCity(city.name)
+                        }
                         showDialog = false }, viewModel = cityDialogViewModel)
                 Scaffold(
                     topBar = {
@@ -136,8 +139,7 @@ class MainActivity : ComponentActivity() {
                     },
                     floatingActionButton = {
                         if (showButton) {
-                            FloatingActionButton(onClick = {  cityDialogViewModel.query = ""
-                                showDialog = true }) {
+                            FloatingActionButton(onClick = { showDialog = true }) {
                                 Icon(Icons.Default.Add, contentDescription = "Adicionar")
                             }
                         }
